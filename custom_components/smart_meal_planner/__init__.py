@@ -16,7 +16,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN, PANEL_MODULE_URL, PANEL_URL, PLATFORMS
+from .const import DOMAIN, PANEL_COMPONENT, PANEL_MODULE_URL, PANEL_STATIC_PATH, PANEL_URL, PLATFORMS
 from .planner import MealPlannerRuntime
 from .provider import ProviderError
 
@@ -38,14 +38,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     frontend_dir = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(f"/api/{DOMAIN}/frontend", str(frontend_dir), False)]
+        [StaticPathConfig(PANEL_STATIC_PATH, str(frontend_dir), False)]
     )
 
     try:
         await panel_custom.async_register_panel(
             hass,
             frontend_url_path=PANEL_URL,
-            webcomponent_name="smart-meal-planner-panel",
+            webcomponent_name=PANEL_COMPONENT,
             sidebar_title="Essensplan",
             sidebar_icon="mdi:food-variant",
             module_url=PANEL_MODULE_URL,
@@ -98,6 +98,34 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def block_recipe(call: ServiceCall):
         await _runtime(hass).async_block(str(call.data["recipe_id"]))
+
+    async def unblock_recipe(call: ServiceCall):
+        await _runtime(hass).async_unblock(str(call.data["recipe_id"]))
+
+    async def list_recipes(call: ServiceCall):
+        try:
+            recipes = _runtime(hass).recipe_list(str(call.data.get("source_type", "all")))
+        except ValueError as err:
+            raise ServiceValidationError("Invalid recipe source type.") from err
+        return {"recipes": recipes, "count": len(recipes)}
+
+    async def get_recipe(call: ServiceCall):
+        recipe = _runtime(hass).recipe_by_id(str(call.data["recipe_id"]))
+        if recipe is None:
+            raise ServiceValidationError("Recipe was not found.")
+        return {"recipe": recipe}
+
+    async def delete_recipe(call: ServiceCall):
+        try:
+            await _runtime(hass).async_delete_recipe(str(call.data["recipe_id"]))
+        except ValueError as err:
+            if str(err) == "builtin_recipe_not_deletable":
+                raise ServiceValidationError(
+                    "Built-in recipes cannot be deleted. Use block_recipe instead."
+                ) from err
+            if str(err) == "recipe_not_found":
+                raise ServiceValidationError("Recipe was not found.") from err
+            raise ServiceValidationError("Recipe could not be deleted.") from err
 
     async def import_recipe_url(call: ServiceCall):
         try:
@@ -179,6 +207,38 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN,
         "block_recipe",
         block_recipe,
+        schema=vol.Schema({vol.Required("recipe_id"): cv.string}),
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "unblock_recipe",
+        unblock_recipe,
+        schema=vol.Schema({vol.Required("recipe_id"): cv.string}),
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "list_recipes",
+        list_recipes,
+        schema=vol.Schema(
+            {
+                vol.Optional("source_type", default="all"): vol.In(
+                    ["all", "builtin", "imported", "themealdb"]
+                )
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "get_recipe",
+        get_recipe,
+        schema=vol.Schema({vol.Required("recipe_id"): cv.string}),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "delete_recipe",
+        delete_recipe,
         schema=vol.Schema({vol.Required("recipe_id"): cv.string}),
     )
     hass.services.async_register(

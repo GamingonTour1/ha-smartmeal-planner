@@ -23,14 +23,12 @@ Ein externer Rezeptmanager ist nicht erforderlich. Der integrierte Rezeptkatalog
 
 - vollständige Wochenansicht von Montag bis Sonntag direkt in Home Assistant
 - drei Vorschläge pro Tag: Alltag, Alternative und besonderes Gericht
-- 588 integrierte strukturierte Rezeptvarianten ohne API-Key
+- 638 integrierte strukturierte Rezepte ohne API-Key, darunter 50 eigenständige klassische Alltagsgerichte
 - Rezeptansicht mit Zutaten, Zubereitung, Kochzeit, Portionen, Bild und Quelle
 - konkrete Mengenangaben mit Gramm, Milliliter, Stück, EL und TL für den integrierten Rezeptkatalog
 - automatische Skalierung der Zutatenmengen auf die konfigurierte Haushaltsgröße
 - Auswahl eines Vorschlags oder Eintrag eines eigenen Freitext-Essens
 - einzelne Tage oder die gesamte Woche neu planen
-- wochenweite Duplikat-Vermeidung: dasselbe Rezept wird innerhalb einer Woche nicht mehrfach vorgeschlagen
-- beim Neuplanen eines einzelnen Tages werden die bisherigen Vorschläge dieses Tages ausgeschlossen
 - einzelne Tage sperren, damit sie beim erneuten Planen unverändert bleiben
 - Mindest- und Höchstwerte pro Woche für Fisch, vegetarische Gerichte und Fleisch
 - Höchstwerte pro Woche für Nudel-, Reis-, Kartoffel- und besondere Gerichte
@@ -38,9 +36,12 @@ Ein externer Rezeptmanager ist nicht erforderlich. Der integrierte Rezeptkatalog
 - ausgeschlossene Zutaten
 - bevorzugte Zutaten
 - typische Vorräte
-- Wiederholungssperre für bereits ausgewählte Rezepte
+- standardmäßige 14-Tage-Wiederholungssperre für bereits vorgeschlagene und ausgewählte Rezepte
 - Rezeptbewertung zur Beeinflussung zukünftiger Vorschläge
 - dauerhaftes Sperren einzelner Rezepte
+- Rezeptverwaltung mit Listen für Grundkatalog, Online-Katalog und eigene Importe
+- eigene Importe und Online-Rezepte direkt aus der Listenansicht löschen
+- Rezepte aus Grund- und Online-Katalog auf „Nicht mehr vorschlagen“ setzen und wieder freigeben
 - lokaler, persistenter Speicher innerhalb von Home Assistant
 - Import von Rezepten über Webseiten mit `schema.org/Recipe`-Daten
 - optionaler Online-Rezeptkatalog über TheMealDB
@@ -63,25 +64,31 @@ Für den optionalen TheMealDB-Online-Katalog wird ein eigener TheMealDB-API-Key 
 
 ## Installation über HACS
 
-### 1. Repository zu HACS hinzufügen
+### 1. Integration aus dem HACS-Katalog installieren
 
 1. Home Assistant öffnen.
 2. **HACS** öffnen.
 3. Den Bereich **Integrationen** öffnen.
-4. Das Menü oben rechts öffnen.
-5. **Benutzerdefinierte Repositories** auswählen.
-6. Die URL dieses GitHub-Repositories eintragen.
-7. Als Kategorie **Integration** auswählen.
-8. Das Repository hinzufügen.
+4. Nach **Smart Meal Planner** suchen.
+5. **Smart Meal Planner** öffnen.
+6. **Herunterladen** auswählen.
+7. Die aktuelle Version installieren.
+8. Home Assistant vollständig neu starten.
 
-### 2. Integration installieren
+### Falls Smart Meal Planner nicht im HACS-Katalog angezeigt wird
 
-1. In HACS nach **Smart Meal Planner** suchen beziehungsweise das hinzugefügte Repository öffnen.
-2. **Herunterladen** auswählen.
-3. Die aktuelle Version installieren.
-4. Home Assistant vollständig neu starten.
+Für Entwicklungs-, Vorab- oder noch nicht im Standardkatalog verfügbare Versionen kann das Repository manuell zu HACS hinzugefügt werden:
 
-### 3. Smart Meal Planner in Home Assistant einrichten
+1. **HACS → Integrationen** öffnen.
+2. Das Menü oben rechts öffnen.
+3. **Benutzerdefinierte Repositories** auswählen.
+4. Die URL dieses GitHub-Repositories eintragen.
+5. Als Kategorie **Integration** auswählen.
+6. Das Repository hinzufügen.
+7. Anschließend **Smart Meal Planner** öffnen und **Herunterladen** auswählen.
+8. Home Assistant vollständig neu starten.
+
+### 2. Smart Meal Planner in Home Assistant einrichten
 
 1. **Einstellungen → Geräte & Dienste** öffnen.
 2. **Integration hinzufügen** auswählen.
@@ -160,7 +167,7 @@ Die persönlichen Planungsregeln werden unter folgendem Pfad eingestellt:
 | Besondere Gerichte maximal pro Woche | 2 | Höchstzahl an besonderen beziehungsweise aufwendigeren Gerichten |
 | Maximale Kochzeit Montag bis Freitag | 45 Minuten | Kochzeitlimit für Werktage |
 | Maximale Kochzeit am Wochenende | 90 Minuten | Kochzeitlimit für Samstag und Sonntag |
-| Wiederholungssperre | 14 Tage | Zeitraum, in dem ein bereits ausgewähltes Rezept nach Möglichkeit nicht erneut vorgeschlagen wird |
+| Wiederholungssperre | 14 Tage | Zeitraum, in dem bereits vorgeschlagene oder ausgewählte Rezepte nicht erneut vorgeschlagen werden |
 | Ausgeschlossene Zutaten | leer | Rezepte mit passenden Zutaten werden vollständig ausgeschlossen |
 | Bevorzugte Zutaten | leer | Passende Rezepte erhalten bei der Auswahl eine höhere Priorität |
 | Typische Vorräte | vorbelegt | Rezepte mit häufig vorhandenen Zutaten werden höher priorisiert |
@@ -176,7 +183,7 @@ Die Seite **Essensplan** zeigt die aktuelle Woche mit allen sieben Wochentagen.
 
 ### Neue Woche vorschlagen
 
-Über **Woche vorschlagen** werden für alle nicht gesperrten Tage neue Vorschläge erzeugt. Bereits ausgewählte und gesperrte Tage bleiben erhalten. Bereits verwendete Vorschläge der aktuellen Woche werden nach Möglichkeit nicht direkt erneut verwendet.
+Über **Woche vorschlagen** werden für alle nicht gesperrten Tage neue Vorschläge erzeugt. Bereits ausgewählte und gesperrte Tage bleiben erhalten.
 
 ### Drei Vorschläge pro Tag
 
@@ -187,8 +194,6 @@ Für einen offenen Tag werden bis zu drei unterschiedliche Vorschläge erzeugt:
 3. ein besonderes oder abwechslungsreicheres Gericht
 
 Die Vorschläge werden anhand der konfigurierten Regeln bewertet. Wochenlimits, ausgeschlossene Zutaten und gesperrte Rezepte werden berücksichtigt.
-
-Innerhalb einer Woche wird dasselbe Rezept nicht mehrfach vorgeschlagen. Dabei werden sowohl die Rezept-ID als auch der normalisierte Rezeptname berücksichtigt, damit identische Rezepte aus unterschiedlichen Quellen nicht doppelt auftauchen. Wird ein einzelner Tag neu geplant, werden zusätzlich die bisherigen Vorschläge dieses Tages ausgeschlossen.
 
 ### Gericht auswählen
 
@@ -213,6 +218,21 @@ Freitext-Einträge besitzen keine Rezeptdetails.
 
 Ein gesperrter Tag wird beim erneuten Erstellen des Wochenplans nicht verändert. Dadurch können bereits festgelegte Mahlzeiten beibehalten und nur die übrigen Tage neu geplant werden.
 
+## Rezeptverwaltung
+
+Die Schaltfläche **Rezeptverwaltung** und die vier Übersichtsboxen oberhalb des Wochenplans öffnen eine eigene Rezeptliste. Die verfügbaren Rezepte können unabhängig von den aktuellen Tagesvorschlägen durchsucht und verwaltet werden. Über **Zum Essensplan** gelangt man zurück zum Wochenplan.
+
+- **Rezepte insgesamt** zeigt alle verfügbaren Rezepte.
+- **Lokaler Grundkatalog** zeigt die mitgelieferten Rezepte. Diese können auf **Nicht mehr vorschlagen** gesetzt und später wieder freigegeben werden.
+- **Online-Katalog** zeigt synchronisierte TheMealDB-Rezepte. Diese können für Vorschläge gesperrt, wieder zugelassen oder dauerhaft gelöscht werden.
+- **Eigene Importe** zeigt über Rezept-URLs selbst hinzugefügte Rezepte. Eigene Importe können direkt aus der Listenansicht dauerhaft gelöscht werden.
+
+Alle Listen besitzen eine Suche sowie eine seitenweise Darstellung mit bis zu 40 Rezepten pro Seite. Über **Rezept ansehen** lassen sich die vollständigen Rezeptdetails öffnen. **Rezept löschen** entfernt eigene Importe und Online-Rezepte nach einer Bestätigung. Beim Sperren werden offene Vorschläge entfernt; bereits ausgewählte Gerichte bleiben erhalten.
+
+### Wiederholungssperre
+
+Standardmäßig beträgt die Wiederholungssperre **14 Tage**. Bereits vorgeschlagene oder ausgewählte Rezepte werden in diesem Zeitraum nicht erneut vorgeschlagen. Zusätzlich berücksichtigt die Planung innerhalb einer Woche Gerichtsfamilie, Hauptzutat und Geschmacksrichtung, um sehr ähnliche Vorschläge stärker zu vermeiden. Die Dauer kann unter **Einstellungen → Geräte & Dienste → Smart Meal Planner → Konfigurieren** angepasst werden.
+
 ## Rezeptdetails öffnen
 
 Jeder Rezeptvorschlag besitzt eine Schaltfläche **Rezept**. Nach der Auswahl eines Gerichts kann das Rezept über **Rezept ansehen** erneut geöffnet werden.
@@ -234,11 +254,9 @@ Die Rezeptansicht kann abhängig von der Quelle folgende Informationen anzeigen:
 
 Bei den integrierten Rezepten sind die Zutatenmengen für zwei Portionen strukturiert hinterlegt. Smart Meal Planner skaliert diese Angaben automatisch auf die unter **Personen im Haushalt** konfigurierte Portionszahl. Dabei werden Einheiten wie Gramm, Milliliter, Stück, Esslöffel und Teelöffel entsprechend umgerechnet.
 
-Externe Bild-, Quellen- und Video-Links werden vor der Verwendung validiert. Es werden ausschließlich URLs mit dem Schema `http` oder `https` akzeptiert. Andere Schemata wie `javascript:`, `data:`, `file:` oder `mailto:` werden verworfen.
-
 ## Integrierter Rezeptkatalog
 
-Smart Meal Planner enthält 588 strukturierte Rezeptvarianten mit Mengenangaben und Zubereitungsschritten. Diese stehen unmittelbar nach der Installation zur Verfügung und benötigen keine Internetverbindung und keinen API-Key.
+Smart Meal Planner enthält 638 strukturierte Rezepte mit Mengenangaben und Zubereitungsschritten. Neben dem variantenreichen Grundbestand sind 50 eigenständige klassische Alltagsgerichte enthalten, darunter Frikadellen mit Kartoffelpüree, Schnitzel mit Bratkartoffeln, Königsberger Klopse, Hühnerfrikassee, Linseneintopf, Kartoffelsuppe, Käsespätzle, Senfeier, Bauernfrühstück und weitere bekannte Gerichte. Diese stehen unmittelbar nach der Installation zur Verfügung und benötigen keine Internetverbindung und keinen API-Key.
 
 Der integrierte Katalog enthält unter anderem Einordnungen für:
 
@@ -289,13 +307,15 @@ Beim Speichern wird der API-Zugang geprüft. Ist der Anbieter nicht erreichbar o
 
 Nach erfolgreicher Einrichtung kann der Online-Katalog synchronisiert werden. Die erreichbaren Rezepte werden lokal gespeichert und gemeinsam mit dem integrierten Katalog für Vorschläge verwendet.
 
-Von TheMealDB gelieferte Bild-, Quellen- und Video-URLs werden bereits beim Import auf zulässige HTTP- beziehungsweise HTTPS-Adressen geprüft. Zusätzlich erfolgt vor der Darstellung im Home-Assistant-Frontend eine weitere Sicherheitsprüfung.
-
 ## Bewertungen und gesperrte Rezepte
 
 Rezepte können bewertet werden. Die Bewertung beeinflusst die Priorität bei späteren Vorschlägen.
 
 Ein Rezept kann außerdem dauerhaft gesperrt werden. Gesperrte Rezepte werden bei zukünftigen Vorschlägen nicht mehr berücksichtigt.
+
+Selbst importierte Rezepte und über TheMealDB synchronisierte Rezepte können in der Rezeptansicht über **Rezept löschen** dauerhaft entfernt werden. Vor dem Löschen wird eine Bestätigung angezeigt. Verweise auf das gelöschte Rezept werden aus gespeicherten Wochenplänen, Vorschlägen, Bewertungen, Sperrlisten und der Planungshistorie entfernt.
+
+TheMealDB-Rezepte, die bewusst gelöscht wurden, werden bei einer späteren Synchronisierung nicht automatisch erneut hinzugefügt. Der integrierte Grundkatalog ist Bestandteil der Integration und kann nicht gelöscht werden; integrierte Rezepte können stattdessen über **Nicht mehr vorschlagen** ausgeschlossen werden.
 
 ## Lokale Datenspeicherung
 
@@ -307,6 +327,7 @@ Smart Meal Planner speichert seine eigenen Daten im lokalen Home-Assistant-Speic
 - synchronisierte Online-Rezepte
 - Bewertungen
 - gesperrte Rezepte
+- dauerhaft entfernte TheMealDB-Rezepte
 - Planungshistorie
 
 Der TheMealDB-API-Key wird in den Optionen des Home-Assistant-Config-Entries gespeichert und nicht über Sensorattribute oder das Seitenleisten-Panel ausgegeben.
@@ -329,6 +350,10 @@ Folgende Aktionen stehen zur Verfügung:
 | `smart_meal_planner.set_day_lock` | einen Tag sperren oder entsperren |
 | `smart_meal_planner.rate_recipe` | ein Rezept bewerten |
 | `smart_meal_planner.block_recipe` | ein Rezept dauerhaft sperren |
+| `smart_meal_planner.unblock_recipe` | ein gesperrtes Rezept wieder für Vorschläge zulassen |
+| `smart_meal_planner.list_recipes` | Rezepte eines Katalogbereichs auflisten |
+| `smart_meal_planner.get_recipe` | vollständige Details eines Rezepts abrufen |
+| `smart_meal_planner.delete_recipe` | ein importiertes oder synchronisiertes Rezept dauerhaft löschen |
 | `smart_meal_planner.import_recipe_url` | ein Rezept von einer URL importieren |
 | `smart_meal_planner.refresh_internet` | den optionalen TheMealDB-Katalog synchronisieren |
 
@@ -341,7 +366,8 @@ Wenn eine neue Version veröffentlicht wurde:
 1. HACS öffnen.
 2. **Smart Meal Planner** öffnen.
 3. Die angebotene Aktualisierung installieren.
-4. Home Assistant neu starten, wenn HACS dies anfordert oder wenn sich Python-Dateien der Integration geändert haben.
+4. Home Assistant vollständig neu starten.
+5. Den Essensplan erneut öffnen. Die Versionsnummer der geladenen Oberfläche wird oberhalb des Titels angezeigt.
 
 Die gespeicherten Wochenpläne und Rezeptdaten liegen außerhalb des Integrationsordners im Home-Assistant-Speicher und werden durch ein normales HACS-Update nicht gelöscht.
 

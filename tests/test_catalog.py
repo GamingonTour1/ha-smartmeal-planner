@@ -23,7 +23,7 @@ def test_builtin_catalog_size_and_shape():
         "smart_meal_planner_recipes",
         ROOT / "custom_components/smart_meal_planner/recipes.py",
     ).BUILTIN_RECIPES
-    assert len(recipes) >= 500
+    assert len(recipes) >= 630
     assert len({recipe["id"] for recipe in recipes}) == len(recipes)
     assert all(recipe["ingredients"] for recipe in recipes)
     assert all(recipe["instructions"] for recipe in recipes)
@@ -59,3 +59,22 @@ def test_quantity_scaling_for_known_recipe():
     assert "800 g Kartoffeln" in doubled
     assert "200 g Pesto" in doubled
     assert "8 Eier" in doubled
+
+
+def test_builtin_catalog_contains_classic_everyday_recipes():
+    recipes = _load_module(
+        "smart_meal_planner_recipes_classics",
+        ROOT / "custom_components/smart_meal_planner/recipes.py",
+    ).BUILTIN_RECIPES
+    names = {recipe["name"] for recipe in recipes}
+    expected = {
+        "Frikadellen mit Kartoffelpüree",
+        "Schnitzel mit Bratkartoffeln",
+        "Königsberger Klopse mit Kartoffeln",
+        "Hühnerfrikassee mit Reis",
+        "Käsespätzle mit Röstzwiebeln",
+        "Senfeier mit Kartoffeln",
+        "Kartoffelsuppe mit Würstchen",
+        "Spaghetti Bolognese",
+    }
+    assert expected <= names

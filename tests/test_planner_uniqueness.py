@@ -66,6 +66,7 @@ def make_runtime():
         "ratings": {},
         "blocked_recipes": [],
         "history": [],
+        "suggestion_history": [],
     }
     return runtime
 
@@ -121,3 +122,69 @@ def test_display_drops_unsafe_urls_from_existing_storage():
     assert displayed["url"] is None
     assert displayed["youtube"] is None
     assert displayed["image"] is None
+
+
+def test_repeat_block_applies_to_previous_suggestions_for_14_days():
+    runtime = make_runtime()
+    random.seed(7)
+    runtime.generate_day(0, 0)
+    first_ids = {recipe["id"] for recipe in runtime.get_week(0)["days"][0]["suggestions"]}
+
+    runtime.generate_day(0, 1)
+    next_week_ids = {recipe["id"] for recipe in runtime.get_week(1)["days"][0]["suggestions"]}
+
+    assert first_ids
+    assert next_week_ids
+    assert first_ids.isdisjoint(next_week_ids)
+
+
+def test_week_avoids_same_family_primary_combination():
+    runtime = make_runtime()
+    random.seed(13)
+    for day_index in range(7):
+        runtime.generate_day(day_index)
+    recipes = [
+        recipe
+        for day in runtime.get_week(0)["days"]
+        for recipe in day.get("suggestions", [])
+    ]
+    pairs = [
+        (recipe.get("family"), recipe.get("primary"))
+        for recipe in recipes
+        if recipe.get("family") and recipe.get("primary")
+    ]
+    assert len(pairs) == len(set(pairs))
+
+
+def test_catalog_list_exposes_block_state_and_source_filter():
+    runtime = make_runtime()
+    builtin = planner_module.BUILTIN_RECIPES[0]
+    runtime.state["blocked_recipes"] = [builtin["id"]]
+    rows = runtime.recipe_list("builtin")
+    match = next(row for row in rows if row["id"] == builtin["id"])
+    assert match["blocked"] is True
+    assert all(row["source_type"] == "builtin" for row in rows)
+
+
+def test_suggestion_cooldown_uses_day_shown_not_target_week():
+    from datetime import date, timedelta
+
+    runtime = make_runtime()
+    today = date.today()
+    runtime.state["suggestion_history"] = [
+        {"date": (today + timedelta(days=30)).isoformat(), "shown_on": today.isoformat(), "recipe_id": "new"},
+        {"date": today.isoformat(), "shown_on": (today - timedelta(days=14)).isoformat(), "recipe_id": "expired"},
+    ]
+    assert runtime._recent_ids(today + timedelta(days=30)) == {"new"}
+    runtime.entry.options = {"repeat_block_days": 0}
+    assert runtime._recent_ids(today) == set()
+
+
+def test_locked_day_is_not_regenerated():
+    runtime = make_runtime()
+    runtime.generate_day(0)
+    day = runtime.get_week()["days"][0]
+    original = list(day["suggestions"])
+    day["locked"] = True
+    runtime.generate_day(0)
+    assert day["suggestions"] == original

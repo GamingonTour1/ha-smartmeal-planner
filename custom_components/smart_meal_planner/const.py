@@ -8,7 +8,10 @@ PLATFORMS = ["sensor", "button"]
 STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.data"
 PANEL_URL = "essensplan"
-PANEL_MODULE_URL = f"/api/{DOMAIN}/frontend/panel.js"
+FRONTEND_VERSION = "1.1.8"
+PANEL_STATIC_PATH = f"/api/{DOMAIN}/frontend/{FRONTEND_VERSION}"
+PANEL_MODULE_URL = f"{PANEL_STATIC_PATH}/panel.js"
+PANEL_COMPONENT = f"smart-meal-planner-panel-v{FRONTEND_VERSION.replace('.', '-')}"
 
 CONF_INTERNET_ENABLED = "internet_enabled"
 CONF_THEMEALDB_API_KEY = "themealdb_api_key"
